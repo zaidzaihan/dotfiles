@@ -88,18 +88,21 @@
       (music-large))))
 
 ;; ---------- stats ----------
-(defwidget ring [value icon label]
-  (box :class "ring-box" :orientation "v" :space-evenly false :spacing 6
-    (circular-progress :class "ring" :value value :thickness 5 :start-at 75 :width 70 :height 70
-      (label :class "ring-icon" :text icon))
-    (label :class "ring-label" :text "${label} ${round(value, 0)}%")))
+;; four hairlines, same thin lowercase type as the clock
+(defwidget stat-line [value label]
+  (box :class "stat-line" :orientation "h" :space-evenly false
+    (label :class "stat-label" :xalign 0 :text label)
+    (box :class "stat-track" :valign "center" :hexpand false
+      (box :class "stat-fill" :halign "start" :hexpand false
+           :style "min-width: ${round(value * 220 / 100, 0)}px;"))
+    (label :class "stat-num" :xalign 0 :text {round(value, 0)})))
 
 (defwidget stats []
-  (box :class "stats" :orientation "h" :spacing 22 :halign "start" :valign "start"
-    (ring :value {EWW_CPU.avg}                :icon "󰍛" :label "CPU")
-    (ring :value {EWW_RAM.used_mem_perc}      :icon "󰘚" :label "RAM")
-    (ring :value battery                      :icon "󰁹" :label "BAT")
-    (ring :value {EWW_DISK["/"].used_perc}    :icon "󰋊" :label "DISK")))
+  (box :class "stats" :orientation "v" :space-evenly false :halign "start" :valign "start"
+    (stat-line :value {EWW_CPU.avg}             :label "cpu")
+    (stat-line :value {EWW_RAM.used_mem_perc}   :label "memory")
+    (stat-line :value battery                   :label "battery")
+    (stat-line :value {EWW_DISK["/"].used_perc} :label "disk")))
 
 ;; ---------- windows (desktop layer, behind apps) ----------
 ;; ---------- todo (Obsidian note ~/Documents/Notes/Todo.md) ----------

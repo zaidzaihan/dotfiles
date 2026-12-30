@@ -85,26 +85,13 @@
   &:hover label { color: $background; }
 }
 
-// ---------- stats (floating, no card) ----------
-.stats { padding: 20px; }
-.ring {
-  color: $foreground;                          // filled part
-  background-color: rgba(0, 0, 0, 0.28);       // empty part: soft dark track, readable on bright walls
-}
-.ring-icon {
-  font-family: "FiraCode Nerd Font";
-  font-size: 22px;
-  color: $foreground;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
-  padding: 6px;
-}
-.ring-label {
-  font-size: 12px;
-  font-weight: bold;
-  color: $foreground;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
-  padding: 2px 6px 6px 6px;   // room so the shadow isn't clipped
-}
+// ---------- stats (four hairlines under the date) ----------
+.stats { padding: 8px 16px; }          // text lines up with the date above
+.stat-line { min-height: 29px; }
+.stat-label { @include soft; font-size: 17px; color: rgba($foreground, 0.85); min-width: 84px; }
+.stat-track { min-width: 220px; min-height: 2px; border-radius: 1px; background-color: rgba($foreground, 0.25); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
+.stat-fill  { min-height: 2px; border-radius: 1px; background-color: rgba($foreground, 0.95); box-shadow: 0 0 6px rgba($foreground, 0.5); }
+.stat-num   { @include soft; font-size: 17px; color: rgba($foreground, 0.7); margin-left: 14px; min-width: 36px; }
 
 // ---------- music: big mode ("leaving for coffee" size) ----------
 .music-big { padding: 64px 80px 58px 80px; }
