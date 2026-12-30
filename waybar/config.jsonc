@@ -1,0 +1,121 @@
+// Waybar: three floating glass islands (styled in style.css, colours from pywal)
+{
+    "layer": "top",
+    "position": "top",
+    "height": 36,
+    "margin-top": 0,
+    "margin-bottom": -13,
+    "margin-left": 0,
+    "margin-right": 0,
+    "spacing": 0,
+
+    "modules-left":   ["custom/logo", "hyprland/workspaces"],
+    "modules-center": ["custom/clock"],
+    "modules-right":  ["custom/music", "tray", "custom/localsend", "network", "bluetooth", "backlight", "pulseaudio", "battery", "custom/power"],
+
+    "custom/logo": {
+        "format": "󰣇",
+        "tooltip-format": "Wallpaper picker (Super + W)",
+        "on-click": "pkill -x waypaper || ~/.config/waypaper/bin/waypaper"
+    },
+
+    // dots; the active one stretches into a pill (see style.css)
+    "hyprland/workspaces": {
+        "format": "",
+        "on-click": "activate",
+        "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+        "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
+        "sort-by-number": true,
+        "persistent-workspaces": { "*": 4 }
+    },
+
+    // typographic clock (clock.sh); hover = calendar, click = tasks
+    "custom/clock": {
+        "exec": "~/.config/waybar/clock.sh",
+        "return-type": "json",
+        "escape": false,
+        "on-click": "~/.config/eww/scripts/popup.sh toggle todo-popup"
+    },
+
+    // now playing; music.sh leaves out game tabs
+    "custom/music": {
+        "exec": "~/.config/waybar/music.sh",
+        "return-type": "json",
+        "escape": false,
+        "max-length": 34,
+        "on-click": "playerctl play-pause",
+        "on-scroll-up": "playerctl previous",
+        "on-scroll-down": "playerctl next"
+    },
+
+    "tray": { "icon-size": 16, "spacing": 8 },
+
+    "network": {
+        "format-wifi": "{icon}",
+        "format-ethernet": "󰈀",
+        "format-linked": "󰈀",
+        "format-disconnected": "󰤮",
+        "format-disabled": "󰤭",
+        "format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
+        "interval": 5,
+        "tooltip-format-wifi": "{essid}  ({signalStrength}%)\n{ipaddr}",
+        "tooltip-format-ethernet": "{ifname}\n{ipaddr}",
+        "tooltip-format-disconnected": "Disconnected",
+        "on-click": "~/.config/waybar/wifi-menu.sh",
+        "on-click-right": "nm-connection-editor"
+    },
+
+    "bluetooth": {
+        "format-on": "󰂯",
+        "format-off": "󰂲",
+        "format-disabled": "󰂲",
+        "format-connected": "󰂱",
+        "format-no-controller": "",
+        "tooltip-format": "Bluetooth: {status}",
+        "tooltip-format-connected": "{device_enumerate}",
+        "tooltip-format-enumerate-connected": "{device_alias}",
+        "on-click": "~/.config/waybar/bluetooth-menu.sh",
+        "on-click-right": "blueman-manager"
+    },
+
+    "backlight": {
+        "device": "amdgpu_bl1",
+        "format": "{icon}",
+        "format-icons": ["󰃞", "󰃟", "󰃝", "󰃠"],
+        "tooltip-format": "Brightness {percent}%  (scroll to change)",
+        "on-scroll-up": "brightnessctl -n2 set 5%+",
+        "on-scroll-down": "brightnessctl -n2 set 5%-"
+    },
+
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-muted": "󰝟 muted",
+        "format-icons": { "headphone": "󰋋", "default": ["󰕿", "󰖀", "󰕾"] },
+        "scroll-step": 5,
+        "tooltip-format": "{desc}\nclick: mute   right-click: sound settings",
+        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        "on-click-right": "pavucontrol"
+    },
+
+    "battery": {
+        "states": { "warning": 30, "critical": 15 },
+        "format": "{icon} {capacity}%",
+        "format-charging": "󰂄 {capacity}%",
+        "format-plugged": "󰚥 {capacity}%",
+        "format-full": "󰁹 full",
+        "format-icons": ["󰂎", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
+        "tooltip-format": "{capacity}%  ·  {timeTo}"
+    },
+
+    "custom/localsend": {
+        "format": "󰒊",
+        "tooltip-format": "LocalSend: send files to your iPhone  (Super + D)",
+        "on-click": "~/.config/hypr/scripts/localsend.sh"
+    },
+
+    "custom/power": {
+        "format": "󰐥",
+        "tooltip-format": "Power menu",
+        "on-click": "~/.config/eww/scripts/power.sh toggle"
+    }
+}

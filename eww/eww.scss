@@ -1,0 +1,389 @@
+// Colours come from the current wallpaper (pywal)
+@import "../../.cache/wal/colors";
+
+* {
+  all: unset;
+  font-family: "Maple Mono", "FiraCode Nerd Font", monospace;
+  color: $foreground;
+}
+
+// ---------- clock ----------
+.clock { padding: 0; }
+@mixin soft { font-family: "Noto Sans"; font-weight: 300; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35); }
+.clock-time { @include soft; font-weight: 200; font-size: 124px; color: rgba($foreground, 0.95); padding: 0 12px 0 18px; }
+.clock-ampm { @include soft; font-size: 28px; color: rgba($foreground, 0.7); margin-bottom: 34px; padding-right: 10px; }
+.clock-date { margin-top: -22px; padding: 0 24px 10px 24px; }
+.clock-day  { @include soft; font-size: 30px; color: rgba($foreground, 0.85); padding: 2px 0; }
+.clock-jp   { @include soft; font-family: "Noto Sans CJK JP"; font-size: 24px; color: rgba($foreground, 0.6); padding: 2px 0; }
+
+// ---------- greeting (deliberately quiet: thin, lowercase, no accent colour) ----------
+.greet-line { font-family: "Noto Sans"; font-weight: 300; font-size: 30px; color: rgba($foreground, 0.85);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35); padding: 14px 20px; }
+
+// ---------- music (floating, no card) ----------
+.music { padding: 52px 74px 52px 52px; }   // room for the art's drop shadow (window is offset to match)
+
+.art {
+  min-width: 190px;
+  min-height: 190px;
+  border-radius: 18px;
+  background-color: rgba($color0, 0.85);
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+  margin-right: 28px;
+}
+
+.music-info { min-width: 380px; }
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  color: rgba($foreground, 0.75);
+  padding: 2px 4px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.music-title {
+  font-size: 32px;
+  font-weight: 800;
+  padding: 0 4px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.music-artist {
+  font-size: 17px;
+  font-style: italic;
+  color: rgba($foreground, 0.85);
+  padding: 0 4px 4px 4px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.bar-row { margin: 14px 4px 10px 4px; }
+.time {
+  font-size: 11px;
+  font-weight: bold;
+  color: rgba($foreground, 0.8);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.music-bar {
+  trough   { min-height: 4px; border-radius: 2px; background-color: rgba(0, 0, 0, 0.3); }
+  progress { min-height: 4px; border-radius: 2px; background-color: $foreground; }
+}
+
+.ctl {
+  font-family: "FiraCode Nerd Font";
+  font-size: 22px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  &:hover label { color: $color1; }
+}
+.play {
+  background-color: $foreground;
+  padding: 6px 14px;
+  label { color: $background; text-shadow: none; font-size: 22px; }
+  &:hover { background-color: $color1; }
+  &:hover label { color: $background; }
+}
+
+// ---------- stats (floating, no card) ----------
+.stats { padding: 20px; }
+.ring {
+  color: $foreground;                          // filled part
+  background-color: rgba(0, 0, 0, 0.28);       // empty part: soft dark track, readable on bright walls
+}
+.ring-icon {
+  font-family: "FiraCode Nerd Font";
+  font-size: 22px;
+  color: $foreground;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  padding: 6px;
+}
+.ring-label {
+  font-size: 12px;
+  font-weight: bold;
+  color: $foreground;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  padding: 2px 6px 6px 6px;   // room so the shadow isn't clipped
+}
+
+// ---------- music: big mode ("leaving for coffee" size) ----------
+.music-big { padding: 64px 80px 58px 80px; }
+.big-art {
+  min-width: 560px;
+  min-height: 560px;
+  border-radius: 30px;
+  background-color: rgba($color0, 0.85);
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.55), 0 6px 14px rgba(0, 0, 0, 0.35);
+  margin-bottom: 26px;
+}
+.big-info { min-width: 560px; }
+.big-info .eyebrow { font-size: 13px; }
+.big-title {
+  font-size: 36px;
+  font-weight: 800;
+  padding: 6px 8px 0 8px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45), 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+.big-artist {
+  font-size: 20px;
+  font-style: italic;
+  color: rgba($foreground, 0.85);
+  padding: 2px 8px 6px 8px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.big-info .bar-row { margin: 16px 4px 12px 4px; }
+.big-info .time { font-size: 13px; }
+.big-info .music-bar trough,
+.big-info .music-bar progress { min-height: 5px; }
+.big-controls { margin-top: 4px; }
+.big-controls .ctl label { font-size: 28px; }
+.big-controls .play { padding: 8px 18px; }
+.big-controls .play label { font-size: 28px; }
+
+// ---------- todo ----------
+.todo { padding: 4px 6px; }
+.todo-head { margin-bottom: 10px; }
+.todo-title { font-size: 12px; }
+.todo-count {
+  font-size: 12px;
+  color: rgba($foreground, 0.55);
+  padding: 2px 0;
+}
+.todo-btn {
+  background: rgba($foreground, 0.08);
+  border: 1px solid rgba($foreground, 0.14);
+  border-radius: 999px;
+  padding: 0 9px;
+  min-height: 24px;
+  box-shadow: none;
+  background-image: none;
+}
+.todo-btn label { color: $foreground; font-family: "FiraCode Nerd Font"; font-size: 14px; }
+.todo-btn:hover { background: rgba($color4, 0.35); border-color: $color4; }
+.todo-item {
+  padding: 5px 12px 5px 4px;
+  border-radius: 12px;
+}
+.todo-row:hover .todo-item { background: rgba($foreground, 0.08); }
+.todo-check {
+  font-family: "FiraCode Nerd Font";
+  font-size: 20px;
+  color: $color4;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.todo-text {
+  font-size: 17px;
+  color: $foreground;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.todo-item.done .todo-text { color: rgba($foreground, 0.45); text-decoration: line-through; }
+.todo-item.done .todo-check { color: rgba($foreground, 0.4); }
+.todo-empty {
+  font-size: 13px;
+  font-style: italic;
+  color: rgba($foreground, 0.6);
+  padding: 4px 4px;
+}
+
+.todo-desc {
+  font-size: 12px;
+  font-style: italic;
+  color: rgba($foreground, 0.6);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.todo-item.done .todo-desc { color: rgba($foreground, 0.35); }
+
+// ---------- todo popup (Super+Shift+T) ----------
+.tp {
+  background: linear-gradient(160deg, rgba($background, 0.92), rgba($background, 0.78));
+  border: 1px solid rgba($color4, 0.35);
+  border-radius: 24px;
+  padding: 26px 26px 18px 26px;
+  margin: 12px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+}
+.tp-head { margin-bottom: 16px; }
+.tp .eyebrow { font-size: 13px; text-shadow: none; }
+.tp-count { font-size: 22px; font-weight: 800; color: $foreground; padding: 2px 4px; }
+.tp-scroll { background: transparent; }
+.tp-scroll scrollbar slider { background: rgba($color4, 0.5); border-radius: 999px; min-width: 4px; }
+.tp-item {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba($foreground, 0.05);
+  border: 1px solid rgba($foreground, 0.07);
+}
+.todo-row:hover .tp-item { background: rgba($color4, 0.18); border-color: rgba($color4, 0.45); }
+.tp-text { font-size: 17px; font-weight: 600; color: $foreground; }
+.tp-desc { font-size: 14px; color: rgba($foreground, 0.65); }
+.tp-item.done .tp-text { color: rgba($foreground, 0.4); text-decoration: line-through; }
+.tp-item.done .tp-desc { color: rgba($foreground, 0.3); }
+.tp-item.done .todo-check { color: rgba($foreground, 0.4); }
+.tp .todo-check { text-shadow: none; }
+
+// ---------- cheat sheet (Super+Space) ----------
+.cs { padding: 28px 34px 26px 34px; }
+.cs-hint { font-size: 12px; color: rgba($foreground, 0.5); margin-right: 6px; }
+.cs-cat {
+  font-size: 13px;
+  font-weight: 800;
+  color: $color4;
+  padding: 0 2px 4px 2px;
+  border-bottom: 1px solid rgba($color4, 0.3);
+  margin-bottom: 4px;
+}
+.cs-row { padding: 3px 2px; }
+.cs-desc { font-size: 14px; color: rgba($foreground, 0.9); }
+.cs-keys {
+  font-size: 12px;
+  font-weight: 700;
+  color: $foreground;
+  background: rgba($foreground, 0.09);
+  border: 1px solid rgba($foreground, 0.16);
+  border-bottom-width: 2px;
+  border-radius: 7px;
+  padding: 2px 8px;
+}
+
+// ---------- power menu (Persona-style) ----------
+.pm-bg {
+  // dark diagonal band cutting in from the right edge, with an accent stripe
+  background-image:
+    linear-gradient(104deg, transparent 47%, rgba($color4, 0.95) 47%, rgba($color4, 0.95) 48.4%, transparent 48.4%),
+    linear-gradient(104deg, rgba(0, 0, 0, 0.25) 47%, rgba(6, 6, 10, 0.72) 47%);
+  padding-top: 60px;   // window starts 60px above the screen (covers the bar)
+}
+
+.pm-side { padding: 0 0 70px 90px; }
+.pm-title {
+  font-family: "Noto Sans";
+  font-weight: 900;
+  font-style: italic;
+  font-size: 110px;
+  color: $foreground;
+  text-shadow: 6px 6px 0 rgba($color4, 0.85);
+  padding: 0 30px 0 0;
+}
+.pm-sub {
+  font-family: "Noto Sans CJK JP", "Noto Sans";
+  font-weight: 700;
+  font-size: 18px;
+  color: rgba($foreground, 0.8);
+  padding-left: 8px;
+  margin-top: -6px;
+}
+.pm-hint {
+  font-family: "FiraCode Nerd Font";
+  font-size: 13px;
+  color: rgba($foreground, 0.5);
+  padding-left: 8px;
+  margin-top: 18px;
+}
+
+.pm-list { margin-right: 0; }
+.pm-item {
+  // slanted slab: a parallelogram drawn with a diagonal gradient
+  background-image: linear-gradient(104deg, transparent 6%, rgba(18, 18, 24, 0.95) 6%, rgba(18, 18, 24, 0.95) 96%, transparent 96%);
+  padding: 10px 70px 10px 60px;
+  min-width: 470px;
+  transition: all 160ms ease;
+}
+.pm-item.sel {
+  background-image: linear-gradient(104deg, transparent 6%, $color4 6%, $color4 96%, transparent 96%);
+  padding: 14px 70px 14px 60px;
+  box-shadow: none;
+}
+.pm-item.sel.danger {
+  background-image: linear-gradient(104deg, transparent 6%, $color1 6%, $color1 96%, transparent 96%);
+}
+.pm-arrow { font-size: 22px; color: $background; min-width: 22px; }
+.pm-icon {
+  font-family: "FiraCode Nerd Font";
+  font-size: 34px;
+  color: rgba($foreground, 0.75);
+}
+.pm-label {
+  font-family: "Noto Sans";
+  font-weight: 900;
+  font-style: italic;
+  font-size: 38px;
+  color: $foreground;
+}
+.pm-jp {
+  font-family: "Noto Sans CJK JP";
+  font-weight: 700;
+  font-size: 13px;
+  color: rgba($foreground, 0.55);
+  margin-top: -4px;
+}
+.pm-item.sel .pm-icon, .pm-item.sel .pm-label { color: $background; }
+.pm-item.sel .pm-label { font-size: 46px; }
+.pm-item.sel .pm-jp { color: rgba($background, 0.75); }
+
+
+// ---------- visualizer (right edge) ----------
+.vis { padding: 0; }
+.vb {
+  min-height: 4px;
+  border-radius: 999px 0 0 999px;
+  // colour comes from the song (music.color), set inline in eww.yuck
+  margin: 4px 0;           // gap between bars (bars share the cover height evenly)
+  transition: background-color 700ms ease, box-shadow 700ms ease;  // no width easing: it made bars lag
+}
+
+// progress line: fill colour comes from the song (inline style)
+.mb-track { min-height: 4px; border-radius: 999px; background-color: rgba(0, 0, 0, 0.3); }
+.mb-fill  { min-height: 4px; border-radius: 999px; transition: background-color 700ms ease, box-shadow 700ms ease; }
+.big-info .mb-track, .big-info .mb-fill { min-height: 5px; }
+
+// ---------- lock screen text (eww copy of hyprlock's, for the animation) ----------
+// sizes: hyprlock font_size is in pt -> px = pt * 4/3
+@mixin heavy { font-family: "Noto Sans"; font-weight: 900; font-style: italic; }
+@mixin lkshadow { text-shadow: 0 0 4px rgba(0, 0, 0, 0.67); }
+.lk-time-sh { @include heavy; font-size: 213.33px; color: $color4; @include lkshadow; }
+.lk-time    { @include heavy; font-size: 213.33px; color: $foreground; @include lkshadow; }
+.lk-ampm    { @include heavy; font-size: 45.33px;  color: $color4; @include lkshadow; }
+.lk-day     { @include heavy; font-size: 77.33px;  color: $foreground; @include lkshadow; }
+.lk-jp      { font-family: "Noto Sans CJK JP"; font-weight: 700; font-size: 22.67px; color: rgba($foreground, 0.65); @include lkshadow; }
+.lk-greet   { font-family: "FiraCode Nerd Font"; font-size: 20.00px; color: rgba($foreground, 0.65); @include lkshadow; }
+.lk-bat     { font-family: "FiraCode Nerd Font"; font-size: 17.33px; color: rgba($foreground, 0.65); @include lkshadow; }
+.lk-locked-sh { @include heavy; font-size: 117.33px; color: $color4; }
+.lk-locked  { @include heavy; font-size: 117.33px; color: $foreground; }
+.lk-sub     { font-family: "Noto Sans CJK JP"; font-weight: 700; font-size: 20.00px; color: rgba($foreground, 0.65); }
+.lk-status  { font-family: "FiraCode Nerd Font"; font-size: 14.67px; color: $color4; }
+.lk-title   { @include heavy; font-size: 40.00px; color: $foreground; }
+.lk-artist  { font-family: "Noto Sans"; font-style: italic; font-size: 20.00px; color: rgba($foreground, 0.65); }
+.lk-hint    { font-family: "FiraCode Nerd Font"; font-size: 14.67px; color: rgba($foreground, 0.65); }
+.lk-input { min-width: 534px; min-height: 54px; border: 3px solid $color4; background-color: rgba(0, 0, 0, 0.85); }
+
+/* ---------- lyrics ---------- */
+.lyrics { padding: 6px 0; }
+// the current line gets 20px sides / 16px top+bottom of glow room; the negative margins cancel it out
+.ly-bar { min-width: 5px; margin-right: -2px; margin-top: 16px; border-radius: 2px; transition: background-color 700ms; }
+.ly-slot { min-height: 104px; min-width: 1150px; }
+.ly-cur {
+  font-family: "Noto Sans"; font-weight: 900; font-style: italic;
+  font-size: 40px; color: $foreground;
+  padding: 0 20px;
+}
+.ly-next {
+  font-family: "Noto Sans"; font-style: italic; font-weight: 600;
+  font-size: 19px; color: rgba($foreground, 0.5);
+  padding-left: 20px; margin-top: -16px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* power screen lyrics (left side, above POWER) */
+.pm-lyrics { margin-bottom: 26px; }
+.pm-ly-song {
+  font-family: "Noto Sans"; font-weight: 800; font-size: 15px; letter-spacing: 2px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); margin-bottom: 4px;
+}
+.pm-ly-slot { min-height: 52px; min-width: 820px; }
+.pm-ly-cur { font-family: "Noto Sans"; font-weight: 900; font-style: italic; color: $foreground; }
+.pm-ly-next {
+  font-family: "Noto Sans"; font-style: italic; font-weight: 600;
+  color: rgba($foreground, 0.6); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}

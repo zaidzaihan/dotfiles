@@ -1,0 +1,21 @@
+# cava config for the eww visualizer (separate from any personal cava config)
+[general]
+framerate = 30
+bars = 32
+sleep_timer = 3
+
+[input]
+method = pulse
+source = auto
+
+[output]
+method = raw
+raw_target = /dev/stdout
+data_format = ascii
+ascii_max_range = 62
+bar_delimiter = 59
+frame_delimiter = 10
+
+[smoothing]
+monstercat = 0
+noise_reduction = 30

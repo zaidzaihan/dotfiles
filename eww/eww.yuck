@@ -1,0 +1,453 @@
+;; Desktop widgets: clock (top-left), music (bottom-left), stats (bottom-right)
+;; Colours follow the wallpaper via pywal (see eww.scss)
+
+;; ---------- data ----------
+(defpoll hm       :interval "5s"  "LC_TIME=en_US.UTF-8 date '+%I:%M'")
+(defpoll ampm     :interval "30s" "LC_TIME=en_US.UTF-8 date '+%p' | tr A-Z a-z")
+(defpoll today    :interval "60s" "LC_TIME=en_US.UTF-8 date '+%A' | tr A-Z a-z")
+(defpoll jpdate   :interval "60s" "date '+%-m月%-d日'")
+(defpoll greeting :interval "60s" "scripts/greeting.sh")
+(defpoll battery  :interval "30s" :initial "0" "cat /sys/class/power_supply/BAT1/capacity")
+(defpoll music_pos :interval "1s"
+  :initial '{"pct":0,"pos":"0:00","len":"0:00"}'
+  "scripts/position.sh")
+(deflisten music
+  :initial '{"status":"None","title":"","artist":"","art":"","color":""}'
+  "scripts/music.sh")
+
+;; ---------- clock ----------
+;; thin and quiet, same type as the greeting (the bold style lives on the lock screen)
+(defwidget clock []
+  (box :class "clock" :orientation "v" :space-evenly false :halign "start"
+    (box :orientation "h" :space-evenly false :halign "start"
+      (label :class "clock-time" :text hm)
+      (label :class "clock-ampm" :valign "end" :text ampm))
+    (box :class "clock-date" :orientation "h" :space-evenly false :spacing 14 :halign "start"
+      (label :class "clock-day" :text today)
+      (label :class "clock-jp" :text jpdate))))
+
+;; ---------- greeting (top right; steps aside for the big music cover) ----------
+(defwidget greet []
+  (box :class "greet" :halign "end" :valign "start"
+       :visible {!music_big || music.status == "None"}
+    (label :class "greet-line" :halign "end" :text greeting)))
+
+;; ---------- music (two modes: Super+N to switch) ----------
+(defvar music_big false)
+
+(defwidget music-controls [cls]
+  (box :class "music-controls ${cls}" :orientation "h" :space-evenly false :spacing 18
+    (button :class "ctl" :onclick "playerctl previous" "󰒮")
+    (button :class "ctl play" :onclick "playerctl play-pause"
+      {music.status == "Playing" ? "󰏤" : "󰐊"})
+    (button :class "ctl" :onclick "playerctl next" "󰒭")))
+
+(defwidget music-bar [w]
+  ;; track + fill (instead of `progress`) so the fill can take the song's colour
+  (box :class "bar-row" :orientation "h" :space-evenly false :spacing 10
+    (label :class "time" :text {music_pos.pos})
+    (box :class "mb-track" :width w :valign "center" :hexpand true
+      (box :class "mb-fill" :halign "start" :hexpand false
+           :style "min-width: ${round(music_pos.pct * w / 100, 0)}px; background-color: rgb(${music.color == '' ? '220,220,220' : music.color}); box-shadow: 0 0 8px rgba(${music.color == '' ? '220,220,220' : music.color}, 0.6);"))
+    (label :class "time" :text {music_pos.len})))
+
+;; compact: small cover beside the text
+(defwidget music-compact []
+  (box :class "music" :orientation "h" :space-evenly false :valign "end" :halign "end"
+    (box :valign "center"
+      (box :class "art"
+           :style {music.art != "" ? "background-image: url('${music.art}');" : ""}))
+    (box :class "music-info" :orientation "v" :space-evenly false :valign "center"
+      (label :class "eyebrow" :halign "start"
+             :text {music.status == "Playing" ? "N O W   P L A Y I N G" : "P A U S E D"})
+      (label :class "music-title"  :halign "start" :limit-width 22 :text {music.title})
+      (label :class "music-artist" :halign "start" :limit-width 32 :text {music.artist})
+      (music-bar :w 290)
+      (music-controls :cls ""))))
+
+;; big: the cover is the centrepiece, everything stacked under it
+(defwidget music-large []
+  (box :class "music-big" :orientation "v" :space-evenly false :halign "end" :valign "end"
+    (box :halign "center"
+      (box :class "big-art"
+           :style {music.art != "" ? "background-image: url('${music.art}');" : ""}))
+    (box :class "big-info" :orientation "v" :space-evenly false
+      (label :class "eyebrow" :halign "center"
+             :text {music.status == "Playing" ? "N O W   P L A Y I N G" : "P A U S E D"})
+      (label :class "big-title"  :halign "center" :limit-width 28 :text {music.title})
+      (label :class "big-artist" :halign "center" :limit-width 44 :text {music.artist})
+      (music-bar :w 470)
+      (box :halign "center" (music-controls :cls "big-controls")))))
+
+(defwidget music []
+  (box :orientation "v" :space-evenly false :valign "end" :halign "end"
+       :visible {music.status != "None"}
+    (revealer :reveal {!music_big} :transition "slidedown" :duration "350ms"
+      (music-compact))
+    (revealer :reveal music_big :transition "slideup" :duration "350ms"
+      (music-large))))
+
+;; ---------- stats ----------
+(defwidget ring [value icon label]
+  (box :class "ring-box" :orientation "v" :space-evenly false :spacing 6
+    (circular-progress :class "ring" :value value :thickness 5 :start-at 75 :width 70 :height 70
+      (label :class "ring-icon" :text icon))
+    (label :class "ring-label" :text "${label} ${round(value, 0)}%")))
+
+(defwidget stats []
+  (box :class "stats" :orientation "h" :spacing 22 :halign "start" :valign "start"
+    (ring :value {EWW_CPU.avg}                :icon "󰍛" :label "CPU")
+    (ring :value {EWW_RAM.used_mem_perc}      :icon "󰘚" :label "RAM")
+    (ring :value battery                      :icon "󰁹" :label "BAT")
+    (ring :value {EWW_DISK["/"].used_perc}    :icon "󰋊" :label "DISK")))
+
+;; ---------- windows (desktop layer, behind apps) ----------
+;; ---------- todo (Obsidian note ~/Documents/Notes/Todo.md) ----------
+(defpoll todos :interval "3s" :initial '{"items":[],"open":0,"done":0}' "scripts/todo.sh list")
+
+(defwidget todo []
+  (box :class "todo" :orientation "v" :space-evenly false :halign "start" :valign "start"
+    (box :class "todo-head" :orientation "h" :space-evenly false :spacing 10
+      (eventbox :onclick "scripts/todo.sh open &" :tooltip "Open in Obsidian"
+        (label :class "eyebrow todo-title" :text "T A S K S"))
+      (label :class "todo-count" :text {todos.open == 0 ? "" : "${todos.open} left"})
+      (box :hexpand true)
+      (button :class "todo-btn" :visible {todos.done > 0} :tooltip "Clear finished" :onclick "scripts/todo.sh clear &" "󰃢")
+      (button :class "todo-btn" :tooltip "Add task" :onclick "scripts/todo.sh add &" "󰐕"))
+    (for t in {todos.items}
+      (eventbox :class "todo-row" :onclick "scripts/todo.sh toggle ${t.line} &"
+        (box :class {t.done ? "todo-item done" : "todo-item"} :orientation "h" :space-evenly false :spacing 12
+          (label :class "todo-check" :text {t.done ? "󰄵" : "󰄱"})
+          (box :orientation "v" :space-evenly false
+            (label :class "todo-text" :xalign 0 :limit-width 36 :text {t.text})
+            (label :class "todo-desc" :xalign 0 :limit-width 46 :visible {t.desc != ""} :text {t.desc})))))
+    (label :class "todo-empty" :halign "start" :visible {todos.open == 0} :text "all clear  ✿  take a break")))
+
+(defwidget todo-popup []
+  (box :class "tp" :orientation "v" :space-evenly false
+    (box :class "tp-head" :orientation "h" :space-evenly false :spacing 10
+      (box :orientation "v" :space-evenly false :hexpand true
+        (label :class "eyebrow" :halign "start" :text "T A S K S")
+        (label :class "tp-count" :halign "start"
+               :text {todos.open == 0 ? "all clear  ✿" : "${todos.open} left${todos.done > 0 ? "  ·  ${todos.done} done" : ""}"}))
+      (button :class "todo-btn" :tooltip "Add task (Super+T)" :onclick "scripts/todo.sh add &" "󰐕")
+      (button :class "todo-btn" :visible {todos.done > 0} :tooltip "Clear finished" :onclick "scripts/todo.sh clear &" "󰃢")
+      (button :class "todo-btn" :tooltip "Open note" :onclick "scripts/todo.sh open &" "󰈙")
+      (button :class "todo-btn" :tooltip "Close (Esc)" :onclick "scripts/todo.sh popup-close &" "󰅖"))
+    (scroll :vscroll true :hscroll false :class "tp-scroll" :height 380
+      (box :orientation "v" :space-evenly false :spacing 6
+        (for t in {todos.all}
+          (eventbox :class "todo-row" :onclick "scripts/todo.sh toggle ${t.line} &"
+            (box :class {t.done ? "tp-item done" : "tp-item"} :orientation "h" :space-evenly false :spacing 14
+              (label :class "todo-check" :valign "start" :text {t.done ? "󰄵" : "󰄱"})
+              (box :orientation "v" :space-evenly false :spacing 3
+                (label :class "tp-text" :xalign 0 :wrap true :text {t.text})
+                (label :class "tp-desc" :xalign 0 :wrap true :visible {t.desc != ""} :text {t.desc})))))
+        (label :class "todo-empty" :visible {todos.open == 0 && todos.done == 0}
+               :text "nothing here yet — press Super + T to add one")))))
+
+;; ---------- shortcut cheat sheet (Super+Space), built from hyprctl binds ----------
+(defvar cheats '{"cols":[[],[],[]]}')
+
+(defwidget cheat-col [col]
+  (box :class "cs-col" :orientation "v" :space-evenly false :spacing 18 :hexpand true
+    (for cat in col
+      (box :orientation "v" :space-evenly false :spacing 4
+        (label :class "cs-cat" :halign "start" :text {cat.name})
+        (for it in {cat.items}
+          (box :class "cs-row" :orientation "h" :space-evenly false :spacing 12
+            (label :class "cs-desc" :xalign 0 :hexpand true :text {it.desc})
+            (label :class "cs-keys" :text {it.keys})))))))
+
+(defwidget cheatsheet []
+  (box :class "tp cs" :orientation "v" :space-evenly false
+    (box :class "tp-head" :orientation "h" :space-evenly false :spacing 10
+      (box :orientation "v" :space-evenly false :hexpand true
+        (label :class "eyebrow" :halign "start" :text "K E Y B O A R D   S H O R T C U T S")
+        (label :class "tp-count" :halign "start" :text "What can I press?"))
+      (label :class "cs-hint" :valign "center" :text "Esc to close")
+      (button :class "todo-btn" :tooltip "Close (Esc)" :onclick "scripts/popup.sh close &" "󰅖"))
+    (box :orientation "h" :space-evenly true :spacing 34
+      (cheat-col :col {cheats.cols[0]})
+      (cheat-col :col {cheats.cols[1]})
+      (cheat-col :col {cheats.cols[2]}))))
+
+(defwindow cheatsheet
+  :monitor 0 :stacking "overlay" :namespace "eww-popup" :exclusive false :focusable false
+  :geometry (geometry :x "0px" :y "0px" :width "1300px" :height "760px" :anchor "center")
+  (cheatsheet))
+
+(defwindow todo-popup
+  :monitor 0 :stacking "overlay" :namespace "eww-popup" :exclusive false :focusable false
+  :geometry (geometry :x "0px" :y "0px" :width "620px" :height "520px" :anchor "center")
+  (todo-popup))
+
+(defwindow todo
+  :monitor 0 :stacking "bottom" :namespace "eww" :exclusive false
+  :geometry (geometry :x "38px" :y "450px" :width "460px" :height "360px" :anchor "top left")
+  (todo))
+
+(defwindow clock
+  :monitor 0 :stacking "bottom" :namespace "eww" :exclusive false
+  :geometry (geometry :x "30px" :y "60px" :width "620px" :height "270px" :anchor "top left")
+  (clock))
+
+(defwindow greet
+  :monitor 0 :stacking "bottom" :namespace "eww" :exclusive false
+  :geometry (geometry :x "30px" :y "60px" :width "620px" :height "180px" :anchor "top right")
+  (greet))
+
+(defwindow music
+  :monitor 0 :stacking "bottom" :namespace "eww" :exclusive false
+  :geometry (geometry :x "-30px" :y "-18px" :width "810px" :height "988px" :anchor "bottom right")
+  (music))
+
+(defwindow stats
+  :monitor 0 :stacking "bottom" :namespace "eww" :exclusive false
+  :geometry (geometry :x "38px" :y "295px" :width "420px" :height "140px" :anchor "top left")
+  (stats))
+
+;; ---------- lyrics (timed, from LRCLIB; bottom-left) ----------
+(deflisten lyrics :initial '{"show":false,"slot":0,"a":"","b":"","next":"","as":40,"bs":40,"ns":19}'
+  "python3 -I scripts/lyrics.py")
+
+(defwidget ly-line [text on size]
+  (revealer :reveal on :transition "slideright" :duration "320ms" :halign "start"
+    (label :class "ly-cur" :halign "start" :text text
+           :style "font-size: ${size}px; text-shadow: 0 0 14px rgba(${music.color == '' ? '220,220,220' : music.color}, 0.55), 0 2px 6px rgba(0,0,0,0.8);")))
+
+(defwidget lyrics []
+  (revealer :reveal {lyrics.show} :transition "crossfade" :duration "400ms" :valign "end"
+    (box :class "lyrics" :orientation "h" :space-evenly false :valign "end" :halign "start"
+      (box :class "ly-bar" :style "background-color: rgb(${music.color == '' ? '220,220,220' : music.color});")
+      (box :orientation "v" :space-evenly false :valign "end"
+        (overlay
+          (box :class "ly-slot")
+          (ly-line :text {lyrics.a} :on {lyrics.slot == 0} :size {lyrics.as})
+          (ly-line :text {lyrics.b} :on {lyrics.slot == 1} :size {lyrics.bs}))
+        (label :class "ly-next" :halign "start" :text {lyrics.next} :style "font-size: ${lyrics.ns}px;")))))
+
+(defwindow lyrics
+  :monitor 0 :stacking "bottom" :namespace "eww" :exclusive false
+  :geometry (geometry :x "48px" :y "56px" :width "1180px" :height "160px" :anchor "bottom left")
+  (lyrics))
+
+;; ---------- power menu (Persona-style), opened from the bar's power button ----------
+(defvar pm_open false)
+(defvar pm_sel 0)
+(defvar pm_uptime "")
+
+(defwidget pm-item [i label jp icon]
+  (revealer :reveal pm_open :transition "slideleft" :duration "${220 + i * 70}ms"
+    (eventbox :onhover "eww update pm_sel=${i}" :onclick "scripts/power.sh run ${i} &"
+      (box :class {pm_sel == i ? "pm-item sel ${i == 4 ? 'danger' : ''}" : "pm-item"}
+           :style "margin-right: ${40 + i * 46}px"
+           :orientation "h" :space-evenly false :spacing 22 :halign "end"
+        (label :class "pm-arrow" :text {pm_sel == i ? "▶" : ""})
+        (label :class "pm-icon" :text icon)
+        (box :orientation "v" :space-evenly false :valign "center"
+          (label :class "pm-label" :xalign 0 :text label)
+          (label :class "pm-jp" :xalign 0 :text jp))))))
+
+;; Split into two windows for smooth animation:
+;;  powermenu-bg : full-screen, static (diagonal band, title); Hyprland fades it (GPU)
+;;  powermenu    : only the slabs, in a smaller window, so each slide frame repaints little
+(defvar pm_wall "")
+(defwidget pm-ly-line [text on size]
+  (revealer :reveal on :transition "slideright" :duration "320ms" :halign "start"
+    (label :class "pm-ly-cur" :halign "start" :text text
+           :style "font-size: ${round(size * 0.75, 0)}px; text-shadow: 0 0 12px rgba(${music.color == '' ? '220,220,220' : music.color}, 0.5), 0 2px 6px rgba(0,0,0,0.9);")))
+
+(defwidget powermenu-bg []
+  (eventbox :onclick "scripts/power.sh close &"
+    (overlay
+      ;; the wallpaper itself (pre-scaled by power.sh), so apps and desktop widgets stay hidden
+      (image :class "pm-wall" :path pm_wall :valign "start" :halign "start")
+      (box :class "pm-bg" :orientation "h" :space-evenly false
+        (box :class "pm-side" :orientation "v" :space-evenly false :valign "end" :halign "start" :hexpand true
+          (revealer :reveal {lyrics.show} :transition "crossfade" :duration "300ms"
+            (box :class "pm-lyrics" :orientation "v" :space-evenly false
+              (label :class "pm-ly-song" :xalign 0 :limit-width 60
+                     :text "♪  ${music.title}   —   ${music.artist}"
+                     :style "color: rgb(${music.color == '' ? '220,220,220' : music.color});")
+              (overlay
+                (box :class "pm-ly-slot")
+                (pm-ly-line :text {lyrics.a} :on {lyrics.slot == 0} :size {lyrics.as})
+                (pm-ly-line :text {lyrics.b} :on {lyrics.slot == 1} :size {lyrics.bs}))
+              (label :class "pm-ly-next" :xalign 0 :text {lyrics.next}
+                     :style "font-size: ${round(lyrics.ns * 0.85, 0)}px;")))
+          (label :class "pm-title" :xalign 0 :text "POWER")
+          (label :class "pm-sub" :xalign 0 :text "電源  ·  up ${pm_uptime}")
+          (label :class "pm-hint" :xalign 0 :text "↑ ↓  select      ⏎  confirm      esc  back"))))))
+
+(defwidget powermenu []
+  (box :class "pm-list" :orientation "v" :space-evenly false :spacing 14 :valign "center" :halign "end"
+    (pm-item :i 0 :label "LOCK"      :jp "ロック"           :icon "󰌾")
+    (pm-item :i 1 :label "SLEEP"     :jp "スリープ"         :icon "󰤄")
+    (pm-item :i 2 :label "LOG OUT"   :jp "ログアウト"       :icon "󰍃")
+    (pm-item :i 3 :label "RESTART"   :jp "再起動"           :icon "󰜉")
+    (pm-item :i 4 :label "SHUT DOWN" :jp "シャットダウン"   :icon "󰐥")))
+
+(defwindow powermenu-bg
+  :monitor 0 :stacking "overlay" :namespace "eww-power" :exclusive false :focusable false
+  :geometry (geometry :x "0px" :y "-60px" :width "100%" :height "1140px" :anchor "top center")
+  (powermenu-bg))
+
+(defwindow powermenu
+  :monitor 0 :stacking "overlay" :namespace "eww-power" :exclusive false :focusable false
+  :geometry (geometry :x "0px" :y "0px" :width "960px" :height "620px" :anchor "center right")
+  (powermenu))
+
+;; ---------- unlock "shutter": same image as the lock screen, slides up after unlocking ----------
+(defvar curtain_img "")
+(defvar curtain_show true)
+;; ---------- lock screen shutter + animated copy of the hyprlock text ----------
+;; lock.sh: shutter slides down, then this text animates in; then the real hyprlock
+;; (identical layout, see ~/.config/hypr/hyprlock.conf) takes over. On unlock the
+;; text animates out and the shutter lifts. Positions mirror hyprlock's:
+;; hyprlock (x, y) -> margins below. Keep both files in sync when moving things.
+(defvar lk_show false)
+(defvar lk '{"time":"","ampm":"","day":"","jp":"","greet":"","status":"","title":"","artist":"","artimg":"","plate":"","bat":""}')
+
+(defwindow lockcurtain
+  :monitor 0 :stacking "overlay" :namespace "eww-curtain" :exclusive false :focusable false
+  :geometry (geometry :x "0px" :y "0px" :width "1920px" :height "1080px" :anchor "top left")
+  ;; plain image at exact screen size (decoded once, just copied per frame) instead of a
+  ;; scaled CSS background, which was re-scaled on the CPU every animation frame
+  (revealer :reveal curtain_show :transition "slidedown" :duration "480ms" :valign "start"
+    (overlay
+      (image :class "curtain" :path curtain_img)
+      (box :halign "start" :valign "center" :style "margin-left: 122px; margin-bottom: 356px;"
+        (revealer :reveal lk_show :transition "slideright" :duration "420ms"
+          (label :class "lk-time-sh" :text {lk.time})))
+      (box :halign "start" :valign "center" :style "margin-left: 110px; margin-bottom: 380px;"
+        (revealer :reveal lk_show :transition "slideright" :duration "420ms"
+          (label :class "lk-time" :text {lk.time})))
+      (box :halign "start" :valign "center" :style "margin-left: 120px; margin-bottom: 100px;"
+        (revealer :reveal lk_show :transition "slideright" :duration "520ms"
+          (label :class "lk-ampm" :text {lk.ampm})))
+      (box :halign "start" :valign "center" :style "margin-left: 112px; margin-top: 60px;"
+        (revealer :reveal lk_show :transition "slideright" :duration "520ms"
+          (label :class "lk-day" :text {lk.day})))
+      (box :halign "start" :valign "center" :style "margin-left: 118px; margin-top: 200px;"
+        (revealer :reveal lk_show :transition "slideright" :duration "620ms"
+          (label :class "lk-jp" :text {lk.jp})))
+      (box :halign "start" :valign "center" :style "margin-left: 118px; margin-top: 280px;"
+        (revealer :reveal lk_show :transition "slideright" :duration "620ms"
+          (label :class "lk-greet" :text {lk.greet})))
+      (box :halign "start" :valign "end" :style "margin-left: 118px; margin-bottom: 60px;"
+        (revealer :reveal lk_show :transition "crossfade" :duration "620ms"
+          (label :class "lk-bat" :text {lk.bat})))
+      (box :halign "end" :valign "start" :style "margin-right: 112px; margin-top: 78px;"
+        (revealer :reveal lk_show :transition "slideleft" :duration "420ms"
+          (label :class "lk-locked-sh" :text "LOCKED")))
+      (box :halign "end" :valign "start" :style "margin-right: 122px; margin-top: 70px;"
+        (revealer :reveal lk_show :transition "slideleft" :duration "420ms"
+          (label :class "lk-locked" :text "LOCKED")))
+      (box :halign "end" :valign "start" :style "margin-right: 126px; margin-top: 200px;"
+        (revealer :reveal lk_show :transition "slideleft" :duration "520ms"
+          (label :class "lk-sub" :text "ロック中")))
+      (box :halign "end" :valign "center" :style "margin-right: 126px; margin-top: 120px;"
+        (revealer :reveal lk_show :transition "slideleft" :duration "620ms"
+          (label :class "lk-status" :text {lk.status})))
+      (box :halign "end" :valign "center" :style "margin-right: 122px; margin-top: 200px;"
+        (revealer :reveal lk_show :transition "slideleft" :duration "620ms"
+          (label :class "lk-title" :text {lk.title})))
+      (box :halign "end" :valign "center" :style "margin-right: 126px; margin-top: 284px;"
+        (revealer :reveal lk_show :transition "slideleft" :duration "620ms"
+          (label :class "lk-artist" :text {lk.artist})))
+      (box :halign "end" :valign "center" :style "margin-right: 130px; margin-top: 700px;"
+        (revealer :reveal lk_show :transition "crossfade" :duration "620ms"
+          (label :class "lk-hint" :text "⏎  unlock")))
+      ;; tilted art and plate are pre-rendered by lock.sh (GTK can't rotate boxes);
+      ;; each image is centred where hyprlock centres the real one
+      (box :halign "end" :valign "center" :style "margin-right: 131px; margin-bottom: 180px;" :visible {lk.artimg != ""}
+        (revealer :reveal lk_show :transition "crossfade" :duration "620ms"
+          (image :path {lk.artimg})))
+      (box :halign "end" :valign "center" :style "margin-right: 80px; margin-top: 564px;"
+        (revealer :reveal lk_show :transition "slideleft" :duration "620ms"
+          (image :path {lk.plate})))
+      (box :halign "end" :valign "center" :style "margin-right: 130px; margin-top: 564px;"
+        (revealer :reveal lk_show :transition "slideleft" :duration "620ms"
+          (box :class "lk-input"))))))
+
+;; ---------- music visualizer on the right edge (cava -> scripts/visualizer.sh) ----------
+;; The column lines up with the album cover: same top and height as the cover
+;; (big mode: 560px cover, all 32 bars; compact: 190px cover, every 3rd bar).
+;; Fixed bars (no `for`) so each frame only changes widths -> low CPU.
+(deflisten vis :initial "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]"
+  "scripts/visualizer.sh")
+
+(defwidget visualizer []
+  (revealer :reveal {music.status == "Playing"} :transition "crossfade" :duration "600ms" :valign "end"
+    (box :class "vis" :orientation "v" :space-evenly true :halign "end" :valign "end"
+         :style "min-height: ${music_big ? 560 : 190}px; margin-bottom: ${music_big ? 308 : 54}px;"
+        (box :class "vb" :halign "end" :visible {music_big || 0 % 3 == 0}
+             :style "min-width: ${vis[0] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 1 % 3 == 0}
+             :style "min-width: ${vis[1] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 2 % 3 == 0}
+             :style "min-width: ${vis[2] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 3 % 3 == 0}
+             :style "min-width: ${vis[3] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 4 % 3 == 0}
+             :style "min-width: ${vis[4] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 5 % 3 == 0}
+             :style "min-width: ${vis[5] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 6 % 3 == 0}
+             :style "min-width: ${vis[6] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 7 % 3 == 0}
+             :style "min-width: ${vis[7] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 8 % 3 == 0}
+             :style "min-width: ${vis[8] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 9 % 3 == 0}
+             :style "min-width: ${vis[9] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 10 % 3 == 0}
+             :style "min-width: ${vis[10] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 11 % 3 == 0}
+             :style "min-width: ${vis[11] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 12 % 3 == 0}
+             :style "min-width: ${vis[12] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 13 % 3 == 0}
+             :style "min-width: ${vis[13] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 14 % 3 == 0}
+             :style "min-width: ${vis[14] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 15 % 3 == 0}
+             :style "min-width: ${vis[15] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 16 % 3 == 0}
+             :style "min-width: ${vis[16] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 17 % 3 == 0}
+             :style "min-width: ${vis[17] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 18 % 3 == 0}
+             :style "min-width: ${vis[18] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 19 % 3 == 0}
+             :style "min-width: ${vis[19] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 20 % 3 == 0}
+             :style "min-width: ${vis[20] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 21 % 3 == 0}
+             :style "min-width: ${vis[21] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 22 % 3 == 0}
+             :style "min-width: ${vis[22] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 23 % 3 == 0}
+             :style "min-width: ${vis[23] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 24 % 3 == 0}
+             :style "min-width: ${vis[24] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 25 % 3 == 0}
+             :style "min-width: ${vis[25] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 26 % 3 == 0}
+             :style "min-width: ${vis[26] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 27 % 3 == 0}
+             :style "min-width: ${vis[27] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 28 % 3 == 0}
+             :style "min-width: ${vis[28] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 29 % 3 == 0}
+             :style "min-width: ${vis[29] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 30 % 3 == 0}
+             :style "min-width: ${vis[30] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);")
+        (box :class "vb" :halign "end" :visible {music_big || 31 % 3 == 0}
+             :style "min-width: ${vis[31] + 3}px; background-color: rgba(${music.color == '' ? '200,200,200' : music.color}, 0.9); box-shadow: 0 0 12px rgba(${music.color == '' ? '200,200,200' : music.color}, 0.55);"))))
+
+(defwindow visualizer
+  :monitor 0 :stacking "bottom" :namespace "eww-vis" :exclusive false :focusable false
+  :geometry (geometry :x "0px" :y "0px" :width "80px" :height "900px" :anchor "bottom right")
+  (visualizer))
